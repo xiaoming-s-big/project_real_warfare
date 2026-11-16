@@ -6,6 +6,7 @@ import (
 	"grpc-common/ucenter/types/register"
 	"mscoin-common/tools"
 	"time"
+	"ucenter/internal/domain"
 	"ucenter/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -17,18 +18,23 @@ type RegisterLogic struct {
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
 	logx.Logger
+	CaptchaDomain *domain.CaptchaDomain
 }
 
 func NewRegisterByPhoneLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RegisterLogic {
 	return &RegisterLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
+		ctx:           ctx,
+		svcCtx:        svcCtx,
+		Logger:        logx.WithContext(ctx),
+		CaptchaDomain: domain.NewCaptchaDomain(),
 	}
 }
 
+// RegisterByPhone
 func (l *RegisterLogic) RegisterByPhone(in *register.RegReq) (*register.RegRes, error) {
 	// todo: add your logic here and delete this line
+	// 先校验人机是否通过
+	l.CaptchaDomain.Verify(in.)
 	logx.Info("ucenter rpc register by phone call....")
 	return &register.RegRes{}, nil
 }
