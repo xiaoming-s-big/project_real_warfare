@@ -34,8 +34,16 @@ func NewRegisterByPhoneLogic(ctx context.Context, svcCtx *svc.ServiceContext) *R
 func (l *RegisterLogic) RegisterByPhone(in *register.RegReq) (*register.RegRes, error) {
 	// todo: add your logic here and delete this line
 	// 先校验人机是否通过
-	l.CaptchaDomain.Verify(in.)
-	logx.Info("ucenter rpc register by phone call....")
+	isVerify := l.CaptchaDomain.Verify(
+		in.Captcha.Server,
+		l.svcCtx.Config.Captcha.Vid,
+		l.svcCtx.Config.Captcha.Key,
+		in.Captcha.Token,
+		2,
+		in.Ip)
+	if !isVerify {
+		return nil, errors.New("人机校验不通过")
+	}
 	return &register.RegRes{}, nil
 }
 

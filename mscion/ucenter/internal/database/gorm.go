@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+// 数据库链接
 func ConnMysql(dsn string) *msdb.MsDB {
 	var err error
 	_db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{

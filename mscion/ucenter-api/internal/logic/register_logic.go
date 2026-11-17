@@ -10,6 +10,8 @@ import (
 	"ucenter-api/internal/svc"
 	"ucenter-api/internal/types"
 
+	"github.com/jinzhu/copier"
+
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -31,7 +33,13 @@ func (l *RegisterLogic) Register(req *types.Request) (resp *types.Response, err 
 	// todo: add your logic here and delete this line
 	ctx, cancelFunc := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelFunc()
-	_, err = l.svcCtx.UCRegisterRpc.RegisterByPhone(ctx, &register.RegReq{})
+
+	regReq := &register.RegReq{}
+	if err := copier.Copy(regReq, req); err != nil {
+		return nil, err
+	}
+
+	_, err = l.svcCtx.UCRegisterRpc.RegisterByPhone(ctx, regReq)
 	if err != nil {
 		return nil, err
 	}
