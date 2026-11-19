@@ -21,7 +21,7 @@ type RegisterLogic struct {
 	CaptchaDomain *domain.CaptchaDomain
 }
 
-func NewRegisterByPhoneLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RegisterLogic {
+func NewRegisterLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RegisterLogic {
 	return &RegisterLogic{
 		ctx:           ctx,
 		svcCtx:        svcCtx,
@@ -31,9 +31,32 @@ func NewRegisterByPhoneLogic(ctx context.Context, svcCtx *svc.ServiceContext) *R
 }
 
 // RegisterByPhone
+//func (l *RegisterLogic) RegisterByPhone(in *register.RegReq) (*register.RegRes, error) {
+//	// todo: add your logic here and delete this line
+//	// 先校验人机是否通过
+//	logx.Infof("l.svcCtx = %p", l.svcCtx)
+//
+//	isVerify := l.CaptchaDomain.Verify(
+//		in.Captcha.Server,
+//		l.svcCtx.Config.Captcha.Vid,
+//		l.svcCtx.Config.Captcha.Key,
+//		in.Captcha.Token,
+//		2,
+//		in.Ip)
+//	if !isVerify {
+//		return nil, errors.New("人机校验不通过")
+//	}
+//	return &register.RegRes{}, nil
+//}
+
 func (l *RegisterLogic) RegisterByPhone(in *register.RegReq) (*register.RegRes, error) {
-	// todo: add your logic here and delete this line
-	// 先校验人机是否通过
+	logx.Infof("l.svcCtx = %p", l.svcCtx)
+
+	// ✅ 增加判空！
+	//if in.Captcha == nil {
+	//	return nil, errors.New("缺少人机验证参数Captcha")
+	//}
+
 	isVerify := l.CaptchaDomain.Verify(
 		in.Captcha.Server,
 		l.svcCtx.Config.Captcha.Vid,

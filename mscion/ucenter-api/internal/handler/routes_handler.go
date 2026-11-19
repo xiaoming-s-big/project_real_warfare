@@ -16,7 +16,7 @@ func RegisterHandlers(r *Routers, serverCtx *svc.ServiceContext) {
 
 	reister :=NewRegisterHandler(serverCtx)
 	reisterGroup :=r.Group()
-	reisterGroup.Get("/uc/register/phone",reister.Register)
+	reisterGroup.Post("/uc/register/phone",reister.Register)
 	reisterGroup.Post("/uc/mobile/code",reister.SendCode)
 
 }
