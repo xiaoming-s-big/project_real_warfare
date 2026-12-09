@@ -1,0 +1,10 @@
+main
+.env
+mysql_data
+redis_data
+.git
+.idea
+.vscode
+Dockerfile
+docker-compose.yml
+DEPLOY.md
