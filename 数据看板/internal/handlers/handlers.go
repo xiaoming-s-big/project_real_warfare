@@ -177,6 +177,7 @@ func GetDramaList(c *gin.Context) {
 		RecommendConvertRate float64 `json:"recommend_convert_rate"`
 		BuyCount             int64   `json:"buy_count"`
 		UV                   int64   `json:"uv"`
+		StatDate             string  `json:"stat_date"`
 	}
 
 	list := []DramaListItem{}
@@ -197,7 +198,8 @@ func GetDramaList(c *gin.Context) {
 			AVG(d7_retention_rate) as d7_retention_rate, 
 			AVG(recommend_convert_rate) as recommend_convert_rate, 
 			SUM(buy_count) as buy_count,
-			SUM(uv) as uv
+			SUM(uv) as uv,
+			MAX(stat_date) as stat_date
 		`)
 
 	if startDate != "" || endDate != "" {
@@ -210,7 +212,7 @@ func GetDramaList(c *gin.Context) {
 	}
 
 	err := query.Group("platform, drama_id").
-		Order("play_count DESC").
+		Order("SUM(play_count) DESC").
 		Scan(&list).Error
 
 	if err != nil {

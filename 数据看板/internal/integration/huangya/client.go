@@ -16,20 +16,20 @@ type DramaStatResponse struct {
 }
 
 type StatItem struct {
-	Platform             string  `json:"platform"`
-	DramaID              int     `json:"drama_id"`
-	DramaName            string  `json:"drama_name"`
-	PlayCount            int     `json:"play_count"`
-	UV                   int     `json:"uv"`
-	FollowCount          int     `json:"follow_count"`
-	AvgWatchSecond       float64 `json:"avg_watch_second"`
-	CompleteRate         *string `json:"complete_rate"`
-	JumpRate             *string `json:"jump_rate"`
-	D1RetentionRate      *string `json:"d1_retention_rate"`
-	D7RetentionRate      *string `json:"d7_retention_rate"`
-	RecommendConvertRate *string `json:"recommend_convert_rate"`
-	BuyCount             string  `json:"buy_count"` // 外部系统推送字段已统一为 buy_count
-	D1CommentCount       int     `json:"d1_comment_count"`
+	Platform             string      `json:"platform"`
+	DramaID              interface{} `json:"drama_id"` // 兼容数字或字符串格式
+	DramaName            string      `json:"drama_name"`
+	PlayCount            int         `json:"play_count"`
+	UV                   int         `json:"uv"`
+	FollowCount          int         `json:"follow_count"`
+	AvgWatchSecond       float64     `json:"avg_watch_second"`
+	CompleteRate         interface{} `json:"complete_rate"`
+	JumpRate             interface{} `json:"jump_rate"`
+	D1RetentionRate      interface{} `json:"d1_retention_rate"`
+	D7RetentionRate      interface{} `json:"d7_retention_rate"`
+	RecommendConvertRate interface{} `json:"recommend_convert_rate"`
+	BuyCount             interface{} `json:"buy_count"` // 兼容数字或字符串格式
+	D1CommentCount       int         `json:"d1_comment_count"`
 	D7CommentCount       int     `json:"d7_comment_count"`
 	StatDate             string  `json:"stat_date"`
 }
@@ -50,7 +50,8 @@ func NewClient(baseURL string) *Client {
 
 // FetchDramaStats 调用接口拉取指定日期的数据
 func (c *Client) FetchDramaStats(statDate string) ([]StatItem, error) {
-	url := fmt.Sprintf("%s/web/dataReport/findDramaStat", c.BaseURL)
+	// 修正为文档要求的 findDramaStatAll 路径
+	url := fmt.Sprintf("%s/web/dataReport/findDramaStatAll", c.BaseURL)
 	
 	payload := map[string]string{
 		"stat_date": statDate,

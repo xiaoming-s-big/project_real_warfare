@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const dramaParam = state.selectedDrama ? `drama_id=${state.selectedDrama.drama_id}&` : '';
             const dateParams = `start_date=${state.startDate}&end_date=${state.endDate}&`;
-            
+
             const fetchJSON = async (url) => {
                 const res = await fetch(url);
                 if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -83,12 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetchJSON(`/api/summary?${dramaParam}${dateParams}`),
                 fetchJSON(`/api/trend?${dramaParam}${dateParams}days=${state.currentDays}`)
             ]);
-            
+
             if (statsRes && statsRes.code === 200) {
                 state.allDramas = statsRes.data;
                 state.filteredDramas = [...state.allDramas];
             }
-            
+
             if (summaryRes.code === 200) {
                 state.summary = summaryRes.data;
             }
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (trendRes.code === 200) {
                 state.trendData = trendRes.data;
             }
-            
+
             sortDramas(state.sortConfig.key, state.sortConfig.direction);
         } catch (error) {
             console.error('数据加载失败:', error);
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.charts.sparkUV = echarts.init(document.getElementById('sparkline-uv'));
         state.charts.sparkCompletion = echarts.init(document.getElementById('sparkline-completion'));
         state.charts.sparkRetention = echarts.init(document.getElementById('sparkline-retention'));
-        
+
         updateSparklines();
 
         window.addEventListener('resize', () => {
@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateMainChart() {
         const data = formatTrendData(state.trendData);
-        
+
         const option = {
             backgroundColor: 'transparent',
             tooltip: {
@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSummary() {
         const data = state.selectedDrama || state.summary;
-        
+
         // 更新时间维度汇总标签
         const periodLabel = document.getElementById('summary-period-label');
         if (state.startDate || state.endDate) {
@@ -306,13 +306,13 @@ document.addEventListener('DOMContentLoaded', () => {
             periodLabel.classList.remove('text-blue-300');
             periodLabel.classList.add('text-slate-500');
         }
-        
+
         animateValue('total-plays', state.selectedDrama ? data.play_count : (data.play_count || 0));
         animateValue('total-uv', state.selectedDrama ? data.uv : (data.uv || 0));
-        
+
         const completion = state.selectedDrama ? data.complete_rate : (data.complete_rate || 0);
         const retention = state.selectedDrama ? data.d1_retention_rate : (data.d1_retention_rate || 0);
-        
+
         document.getElementById('avg-completion').textContent = (completion || 0).toFixed(1) + '%';
         document.getElementById('avg-retention').textContent = (retention || 0).toFixed(1) + '%';
     }
@@ -322,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const start = parseInt(obj.textContent.replace(/,/g, '')) || 0;
         const duration = 1000;
         let startTimestamp = null;
-        
+
         const step = (timestamp) => {
             if (!startTimestamp) startTimestamp = timestamp;
             const progress = Math.min((timestamp - startTimestamp) / duration, 1);
@@ -343,7 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('page-range').textContent = '0-0';
             return;
         }
-        
+
         const startIndex = (state.currentPage - 1) * state.pageSize;
         const endIndex = Math.min(startIndex + state.pageSize, state.filteredDramas.length);
         const pageData = state.filteredDramas.slice(startIndex, endIndex);
@@ -353,15 +353,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tbody.innerHTML = pageData.map(drama => `
             <tr class="group transition-all ${state.selectedDrama?.drama_id === drama.drama_id ? 'bg-blue-500/10 border-l-4 border-blue-500' : ''}" data-id="${drama.drama_id}">
-                <td class="px-6 py-4 text-xs font-medium font-mono text-slate-500">${drama.id}</td>
                 <td class="px-6 py-4">
                     <span class="px-2 py-1 rounded text-[10px] font-bold uppercase ${drama.platform?.includes('2048') ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-slate-700 text-slate-400'}">
                         ${drama.platform || 'LOCAL'}
                     </span>
                 </td>
                 <td class="px-6 py-4 text-xs font-medium font-mono text-slate-500">${drama.drama_id}</td>
-                <td class="px-6 py-4 cursor-pointer drama-name-cell" data-id="${drama.drama_id}">
-                    <div class="text-sm font-semibold text-slate-200 group-hover:text-blue-400 transition-colors">${drama.drama_name || '未命名'}</div>
+                <td class="px-6 py-4 cursor-pointer drama-name-cell min-w-[250px]" data-id="${drama.drama_id}">
+                    <div class="text-sm font-semibold text-slate-200 group-hover:text-blue-400 transition-colors whitespace-nowrap">${drama.drama_name || '未命名'}</div>
                 </td>
                 <td class="px-6 py-4 text-right text-sm font-medium text-slate-300 data-font">${(drama.play_count || 0).toLocaleString()}</td>
                 <td class="px-6 py-4 text-right text-sm font-bold text-indigo-300 data-font">${(drama.d1_comment_count || 0).toLocaleString()}</td>
@@ -382,6 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td class="px-6 py-4 text-right text-sm font-semibold text-slate-300 data-font">${(drama.recommend_convert_rate || 0).toFixed(1)}%</td>
                 <td class="px-6 py-4 text-right text-sm font-bold text-amber-400 data-font">${(drama.buy_count || 0).toLocaleString()}</td>
                 <td class="px-6 py-4 text-right text-sm font-medium text-slate-300 data-font">${(drama.uv || 0).toLocaleString()}</td>
+                <td class="px-6 py-4 text-right text-xs font-medium text-slate-500 data-font">${new Date(drama.stat_date).toLocaleDateString('zh-CN')}</td>
             </tr>
         `).join('');
 
@@ -432,9 +432,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const btn = document.createElement('button');
         btn.innerHTML = content;
         btn.className = `px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-            active ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 
-            enabled ? 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white' : 
-            'bg-slate-900 text-slate-600 cursor-not-allowed'
+            active ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' :
+                enabled ? 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white' :
+                    'bg-slate-900 text-slate-600 cursor-not-allowed'
         }`;
         if (enabled && !active) btn.onclick = onClick;
         return btn;
@@ -451,7 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
         headers.forEach(th => {
             const icon = th.querySelector('i');
             const key = th.dataset.sort;
-            
+
             if (state.sortConfig.key === key) {
                 icon.className = `fas fa-sort-${state.sortConfig.direction === 'asc' ? 'up' : 'down'} text-[10px] opacity-100 text-blue-500`;
                 th.classList.add('text-white');
@@ -464,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function handleDrillDown(id) {
         const drama = state.allDramas.find(d => d.drama_id === id);
-        
+
         showLoading(true);
         if (state.selectedDrama?.drama_id === id) {
             // 取消选中，返回全局数据
@@ -476,16 +476,16 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('current-drama-info').classList.remove('hidden');
             document.getElementById('selected-drama-name').textContent = drama.drama_name;
         }
-        
+
         await fetchData();
-        
+
         updateTableAndPagination();
         renderSummary();
         updateMainChart();
         updateRadarChart();
         updateSparklines();
         showLoading(false);
-        
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -507,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     endDateInput.value = start;
                 }
             }
-            
+
             if (endDateInput.value) {
                 // 左边（起始日期）的最大值必须小于等于右边（结束日期）
                 startDateInput.max = endDateInput.value;
@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             state.startDate = startDateInput.value;
             state.endDate = endDateInput.value;
-            
+
             showLoading(true);
             await fetchData();
             updateTableAndPagination();
@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('drama-search').addEventListener('input', (e) => {
             const term = e.target.value.toLowerCase();
-            state.filteredDramas = state.allDramas.filter(d => 
+            state.filteredDramas = state.allDramas.filter(d =>
                 (d.drama_name || '').toLowerCase().includes(term) || (d.drama_id || '').toString().includes(term)
             );
             state.currentPage = 1;
@@ -573,7 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async () => {
                 const days = parseInt(btn.dataset.days);
                 state.currentDays = days;
-                
+
                 // Update UI active state
                 document.querySelectorAll('#trend-filter-btns .filter-btn').forEach(b => {
                     b.classList.remove('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-500/20');
@@ -593,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Deduplicate Data
         document.getElementById('dedupe-btn').addEventListener('click', async () => {
             if (!confirm('确定要清理数据库中的重复数据吗？这会保留每部剧集每天最新的一条记录。')) return;
-            
+
             const btn = document.getElementById('dedupe-btn');
             const icon = btn.querySelector('i');
             icon.classList.add('fa-spin');
@@ -623,9 +623,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ext-sync-btn').addEventListener('click', async () => {
             const btn = document.getElementById('ext-sync-btn');
             const icon = btn.querySelector('i');
-            
+
             if (!confirm('确定要从外部数据库同步数据吗？这将从远程服务器拉取最新记录。')) return;
-            
+
             icon.classList.add('fa-spin');
             btn.disabled = true;
 
@@ -652,7 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Sync Data
         document.getElementById('sync-btn').addEventListener('click', async () => {
             if (!confirm('确定要从 CSV 文件同步最新数据吗？这将覆盖本地数据库中日期相同的旧记录。')) return;
-            
+
             const btn = document.getElementById('sync-btn');
             const icon = btn.querySelector('i');
             icon.classList.add('fa-spin');
@@ -723,17 +723,20 @@ document.addEventListener('DOMContentLoaded', () => {
         state.filteredDramas.sort((a, b) => {
             let v1 = a[key];
             let v2 = b[key];
-            
-            // 处理数值类型（包含可能为 0 的情况）
-            if (typeof v1 === 'number' || typeof v2 === 'number') {
-                v1 = v1 || 0;
-                v2 = v2 || 0;
+
+            // 处理数值或日期类型
+            if (key.includes('rate') || key.includes('count') || key === 'uv' || key === 'avg_watch_second' || key === 'id') {
+                v1 = parseFloat(v1) || 0;
+                v2 = parseFloat(v2) || 0;
+            } else if (key === 'stat_date') {
+                v1 = new Date(v1).getTime();
+                v2 = new Date(v2).getTime();
             } else {
                 // 处理字符串类型
                 v1 = (v1 || '').toString().toLowerCase();
                 v2 = (v2 || '').toString().toLowerCase();
             }
-            
+
             if (v1 < v2) return direction === 'asc' ? -1 : 1;
             if (v1 > v2) return direction === 'asc' ? 1 : -1;
             return 0;

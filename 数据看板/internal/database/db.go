@@ -49,14 +49,14 @@ func SaveDramaStats(tx *gorm.DB, stats []models.DramaStat) error {
 	}
 
 	for _, s := range stats {
-		// 1. 同步 Drama 基础信息 (使用 Select 确保只更新 Name)
+		// 1. 同步 Drama 基础信息 (存在则更新 Name，不存在则创建)
+		drama := models.Drama{ID: s.DramaID}
 		if s.DramaName != "" {
-			drama := models.Drama{ID: s.DramaID, Name: s.DramaName}
-			if err := tx.Model(&models.Drama{}).Where("id = ?", s.DramaID).Select("Name").Assign(drama).FirstOrCreate(&models.Drama{}).Error; err != nil {
+			if err := tx.Where(models.Drama{ID: s.DramaID}).Assign(models.Drama{Name: s.DramaName}).FirstOrCreate(&drama).Error; err != nil {
 				return err
 			}
 		} else {
-			if err := tx.Where("id = ?", s.DramaID).FirstOrCreate(&models.Drama{ID: s.DramaID}).Error; err != nil {
+			if err := tx.Where(models.Drama{ID: s.DramaID}).FirstOrCreate(&drama).Error; err != nil {
 				return err
 			}
 		}

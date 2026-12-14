@@ -1,6 +1,7 @@
 package huangya
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -10,21 +11,42 @@ import (
 	"gorm.io/gorm"
 )
 
-func parsePercent(s *string) float64 {
-	if s == nil || *s == "" {
+func parsePercent(v interface{}) float64 {
+	if v == nil {
 		return 0
 	}
-	val := strings.TrimSuffix(*s, "%")
-	f, _ := strconv.ParseFloat(val, 64)
-	return f
+	switch val := v.(type) {
+	case float64:
+		return val
+	case string:
+		s := strings.TrimSuffix(val, "%")
+		f, _ := strconv.ParseFloat(s, 64)
+		return f
+	default:
+		return 0
+	}
 }
 
 func SyncData(db *gorm.DB, items []StatItem) error {
 	var stats []models.DramaStat
 	for _, item := range items {
 		statDate, _ := time.Parse("2006-01-02", item.StatDate)
-		buyCount, _ := strconv.Atoi(item.BuyCount)
-		dramaID := strconv.Itoa(item.DramaID)
+		
+		// 兼容处理 BuyCount (可能为 string 或 float64)
+		buyCount := 0
+		switch v := item.BuyCount.(type) {
+		case float64:
+			buyCount = int(v)
+		case string:
+			buyCount, _ = strconv.Atoi(v)
+		case int:
+			buyCount = v
+		}
+
+		dramaID := fmt.Sprintf("%v", item.DramaID)
+		if dramaID == "" || dramaID == "<nil>" {
+			continue // 跳过无效数据
+		}
 
 		stats = append(stats, models.DramaStat{
 			Platform:             item.Platform,

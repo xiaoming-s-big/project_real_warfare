@@ -5,7 +5,7 @@ import (
 )
 
 type Drama struct {
-	ID        string    `gorm:"primaryKey;type:varchar(50);comment:短剧ID" json:"id"`
+	ID        string    `gorm:"primaryKey;type:varchar(50);autoIncrement:false;comment:短剧ID" json:"id"`
 	Name      string    `gorm:"type:varchar(255);index;comment:短剧名称" json:"name"`
 	CreatedAt time.Time `gorm:"comment:创建时间" json:"created_at"`
 }

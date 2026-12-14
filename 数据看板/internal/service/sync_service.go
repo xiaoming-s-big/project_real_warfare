@@ -28,10 +28,20 @@ func SyncDataFromHuangya(baseURL string, statDate string) error {
 	return huangya.SyncData(database.DB, items)
 }
 
-func ParsePercent(s string) float64 {
-	s = strings.TrimSuffix(s, "%")
-	v, _ := strconv.ParseFloat(s, 64)
-	return v
+func ParsePercent(v interface{}) float64 {
+	if v == nil {
+		return 0
+	}
+	switch val := v.(type) {
+	case float64:
+		return val
+	case string:
+		s := strings.TrimSuffix(val, "%")
+		f, _ := strconv.ParseFloat(s, 64)
+		return f
+	default:
+		return 0
+	}
 }
 
 func ParseDate(s string) (time.Time, error) {
@@ -269,11 +279,11 @@ type KafkaPushMessage struct {
 	UV                   int         `json:"uv"`
 	FollowCount          int         `json:"follow_count"`
 	AvgWatchSecond       float64     `json:"avg_watch_second"`
-	CompleteRate         string      `json:"complete_rate"`
-	JumpRate             string      `json:"jump_rate"`
-	D1RetentionRate      string      `json:"d1_retention_rate"`
-	D7RetentionRate      string      `json:"d7_retention_rate"`
-	RecommendConvertRate string      `json:"recommend_convert_rate"`
+	CompleteRate         interface{} `json:"complete_rate"`
+	JumpRate             interface{} `json:"jump_rate"`
+	D1RetentionRate      interface{} `json:"d1_retention_rate"`
+	D7RetentionRate      interface{} `json:"d7_retention_rate"`
+	RecommendConvertRate interface{} `json:"recommend_convert_rate"`
 	BuyCount             interface{} `json:"buy_count"`
 	D1CommentCount       int         `json:"d1_comment_count"`
 	D7CommentCount       int         `json:"d7_comment_count"`

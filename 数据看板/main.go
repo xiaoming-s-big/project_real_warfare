@@ -19,8 +19,12 @@ func main() {
 	database.InitDB(cfg.DSN)
 	database.InitRedis(cfg.RedisAddr, cfg.RedisPass)
 	
-	// 异步执行初始同步
+	// 异步执行初始同步 (CSV)
 	go service.SyncDataFromCSV(cfg.CSVPath)
+
+	// 启动定时任务与系统启动自拉取 (黄芽接口)
+	service.StartScheduler()
+	service.InitStartupSync()
 
 	if cfg.ExtDB.Enabled && cfg.ExtDB.DSN != "" {
 		go func() {
@@ -46,6 +50,15 @@ func main() {
 	// 路由注册
 	api := r.Group("/api")
 	{
+		api.GET("/health", func(c *gin.Context) {
+			var count int64
+			database.DB.Table("drama_stats").Count(&count)
+			c.JSON(200, gin.H{
+				"status": "ok",
+				"db_connected": database.DB != nil,
+				"row_count": count,
+			})
+		})
 		api.GET("/summary", handlers.GetSummary)
 		api.GET("/trend", handlers.GetTrend)
 		api.GET("/dramas", handlers.GetDramaList)
@@ -56,12 +69,6 @@ func main() {
 		api.POST("/external-sync", handlers.ExternalSyncTrigger)
 		api.POST("/huangya-sync", handlers.HuangyaSyncTrigger)
 	}
-
-	// 静态文件服务 (仅作为备用，主要由 Nginx 处理)
-	r.StaticFile("/health", "./public/index.html") // 随便给个非冲突路径
-	r.NoRoute(func(c *gin.Context) {
-		c.File("./public/index.html")
-	})
 
 	port := os.Getenv("PORT")
 	if port == "" {
