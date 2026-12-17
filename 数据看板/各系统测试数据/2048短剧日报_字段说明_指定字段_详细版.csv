@@ -1,0 +1,13 @@
+﻿报表字段,来源表,来源字段,来源类型与长度,来源约束,CSV 格式,备注
+短剧ID,aimedia.short_dramas,id,BIGINT（8 字节）,非空。主键列 id,整数,短剧唯一编号。长 ID 建议以文本导入，保留完整数字。
+短剧名称,aimedia.short_dramas,title,VARCHAR(255),非空,文本，最多 255 字符,取当前上架、未软删除的短剧名称。
+播放次数,aimedia_short_drama_reporting.reporting_daily,started,BIGINT（8 字节）,非空,整数（次）,当天开始播放的次数。同设备重复播放可计多次。
+独立用户,aimedia_short_drama_reporting.reporting_bitmaps,kind、compressed_bits,VARCHAR(8) / LONGBLOB（上限 4 GiB 减 1 字节）,均非空。主键列 kind,整数（设备数）,取 kind=play 的位图，解压后统计标记为 1 的位数。同一短剧同一天按设备去重。
+追剧人数,aimedia.short_drama_follow_days,device_id,VARCHAR(128),非空。主键列 device_id,整数（设备数）,按短剧和日期对追剧设备去重，统计不同 device_id 的数量。
+平均观看秒数,aimedia_short_drama_reporting.reporting_daily,watch_seconds、ended,BIGINT（8 字节）,均非空,小数（秒），2 位小数,总观看秒数 ÷ 播放结束次数。分母为 0 时显示 0.00。
+完播率,aimedia_short_drama_reporting.reporting_daily,completed、started,BIGINT（8 字节）,均非空,百分比，2 位小数,完播次数 ÷ 播放次数。分母为 0 时显示 0.00%。
+跳出率,aimedia_short_drama_reporting.reporting_daily,bounced、started,BIGINT（8 字节）,均非空,百分比，2 位小数,跳出次数 ÷ 播放次数。分母为 0 时显示 0.00%。
+D1留存率,aimedia_short_drama_reporting.reporting_cohort_daily,first_date、cohort、d1,DATE / BIGINT（8 字节）,均非空。主键列 first_date,百分比，2 位小数,首次活跃设备中，第 1 天再次活跃的设备占比。按首次活跃日统计，无样本时显示 0.00%。
+D7留存率,aimedia_short_drama_reporting.reporting_cohort_daily,first_date、cohort、d7,DATE / BIGINT（8 字节）,均非空。主键列 first_date,百分比，2 位小数,首次活跃设备中，第 7 天再次活跃的设备占比。按首次活跃日统计，无样本时显示 0.00%。
+推荐转化率,aimedia.short_drama_daily_stats,click_count、impression_count,BIGINT（8 字节）,均非空,百分比，2 位小数,先汇总各推荐来源的点击和曝光，再以总点击 ÷ 总曝光。无曝光时显示 0.00%。
+时间,aimedia_short_drama_reporting.reporting_daily,stat_date,DATE,非空。主键列 stat_date,日期 yyyy-mm-dd，固定 10 字符,北京时间（UTC+08:00）的统计日期。

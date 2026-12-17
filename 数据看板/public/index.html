@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>短剧内容运营数据看板 - 数海拾贝，洞见内容之光</title>
+    <script>
+        // Apply the saved theme before paint; storage may be disabled by the browser.
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem('dashboard-theme') === 'light' ? 'light' : 'dark';
+        } catch (_) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-[#0f172a] text-slate-200 font-sans selection:bg-blue-500/30">
+<section id="login-screen" class="auth-screen">
+    <form id="login-form" class="auth-card bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+        <h1 class="text-xl text-white font-semibold">登录数据看板</h1>
+        <label>账号<input name="username" autocomplete="username" required maxlength="64"></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label>
+        <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">登录</button>
+        <p id="login-message" role="alert" class="text-rose-400 text-sm"></p>
+    </form>
+</section>
+<div id="authenticated-app" hidden>
+<!-- 调试信息（正式环境请删除） -->
+<script>
+    console.log('Index.html initialized');
+    window.addEventListener('error', function(e) {
+        console.error('Runtime error:', e.message, 'at', e.filename, ':', e.lineno);
+    });
+</script>
+<!-- Global Loading Overlay -->
+<div id="loading-overlay" class="fixed inset-0 z-[9999] bg-[#0f172a]/80 backdrop-blur-sm flex items-center justify-center transition-opacity duration-300 opacity-0 pointer-events-none">
+    <div class="flex flex-col items-center gap-4">
+        <div class="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
+        <p class="text-blue-400 text-sm font-medium tracking-widest animate-pulse">数据加载中...</p>
+    </div>
+</div>
+
+<!-- Header -->
+<header class="dashboard-header border-b border-slate-800 bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-50 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <i class="fas fa-chart-line text-white text-xl"></i>
+        </div>
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-white">短剧内容运营数据看板</h1>
+            <p class="text-sm text-slate-400 italic font-poetic">“数海拾贝，洞见内容之光”</p>
+        </div>
+    </div>
+    <div class="header-controls flex items-center gap-6">
+        <nav aria-label="模块导航" class="module-navigation">
+            <label for="module-select" class="text-sm text-slate-400">模块</label>
+            <select id="module-select" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200" aria-controls="internal-module external-module accounts-module">
+                <option value="internal">内部数据</option>
+                <option value="external">外部数据</option>
+                <option value="accounts">账户管理</option>
+            </select>
+        </nav>
+        <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换浅色模式" title="切换浅色模式" aria-pressed="false">
+            <i id="theme-toggle-icon" class="fas fa-moon" aria-hidden="true"></i>
+            <span id="theme-toggle-label">深色模式</span>
+        </button>
+        <div class="date-range flex items-center gap-3 bg-slate-800/50 px-4 py-2 rounded-xl border border-slate-700">
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-400 font-medium">从</span>
+                <input type="date" id="start-date" class="bg-transparent text-sm text-slate-100 focus:outline-none border-b border-slate-700 focus:border-blue-500 transition-colors">
+            </div>
+            <div class="w-px h-4 bg-slate-700"></div>
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-400 font-medium">至</span>
+                <input type="date" id="end-date" class="bg-transparent text-sm text-slate-100 focus:outline-none border-b border-slate-700 focus:border-blue-500 transition-colors">
+            </div>
+        </div>
+        <div id="current-drama-info" class="hidden flex items-center gap-2 bg-blue-500/10 px-4 py-2 rounded-full border border-blue-500/20">
+            <span class="text-xs text-blue-400 font-medium">当前查看：</span>
+            <span id="selected-drama-name" class="text-sm font-semibold text-white"></span>
+            <button id="reset-btn" class="ml-2 text-blue-400 hover:text-white transition-colors">
+                <i class="fas fa-times-circle"></i>
+            </button>
+        </div>
+        <div class="text-right border-l border-slate-800 pl-6">
+            <p id="current-date" class="text-sm font-semibold text-slate-300"></p>
+            <p class="text-xs text-slate-500">数据更新于：刚刚</p>
+        </div>
+        <div id="account-dropdown" class="account-dropdown">
+            <button id="account-toggle" type="button" class="account-avatar" aria-label="打开账户菜单" aria-expanded="false" aria-controls="account-menu" title="账户菜单">
+                <i class="fas fa-user" aria-hidden="true"></i>
+            </button>
+            <div id="account-menu" class="account-menu" hidden>
+                <p id="signed-in-name" class="text-sm text-slate-400"></p>
+                <button type="button" id="open-password" class="text-sm text-blue-400"><i class="fas fa-key" aria-hidden="true"></i> 修改密码</button>
+                <button type="button" id="logout-button" class="text-sm text-rose-400"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> 退出登录</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="dashboard-main mx-auto space-y-8">
+    <div id="internal-module" class="space-y-8">
+    <!-- Metric Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Summary Info Bar -->
+        <div class="summary-info col-span-full flex items-center justify-between bg-blue-500/5 border border-blue-500/20 px-6 py-3 rounded-2xl mb-2">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                <span class="text-sm font-semibold text-blue-400">时间维度汇总分析</span>
+                <span id="summary-period-label" class="text-xs text-slate-500 ml-2">当前显示：全站历史累计</span>
+            </div>
+            <div class="text-xs text-slate-500 italic">基于所选时段的 SUM(播放量) 与 AVG(留存/完播) 聚合</div>
+        </div>
+
+        <div class="stat-card p-6 rounded-2xl bg-[#1e293b] border border-slate-800 hover:border-blue-500/30 transition-all group">
+            <div class="flex justify-between items-start mb-4">
+                <div class="space-y-1">
+                    <p class="text-slate-400 text-sm font-medium">总播放次数</p>
+                    <h3 id="total-plays" class="text-3xl font-bold text-white data-font">0</h3>
+                </div>
+                <div class="p-2 bg-blue-500/10 rounded-lg text-blue-500">
+                    <i class="fas fa-play"></i>
+                </div>
+            </div>
+            <div id="sparkline-plays" class="h-12 w-full"></div>
+        </div>
+
+        <div class="stat-card p-6 rounded-2xl bg-[#1e293b] border border-slate-800 hover:border-emerald-500/30 transition-all group">
+            <div class="flex justify-between items-start mb-4">
+                <div class="space-y-1">
+                    <p class="text-slate-400 text-sm font-medium">独立用户 (UV)</p>
+                    <h3 id="total-uv" class="text-3xl font-bold text-white data-font">0</h3>
+                </div>
+                <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-500">
+                    <i class="fas fa-users"></i>
+                </div>
+            </div>
+            <div id="sparkline-uv" class="h-12 w-full"></div>
+        </div>
+
+        <div class="stat-card p-6 rounded-2xl bg-[#1e293b] border border-slate-800 hover:border-amber-500/30 transition-all group">
+            <div class="flex justify-between items-start mb-4">
+                <div class="space-y-1">
+                    <p class="text-slate-400 text-sm font-medium">平均完播率</p>
+                    <h3 id="avg-completion" class="text-3xl font-bold text-white data-font">0%</h3>
+                </div>
+                <div class="p-2 bg-amber-500/10 rounded-lg text-amber-500">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+            </div>
+            <div id="sparkline-completion" class="h-12 w-full"></div>
+        </div>
+
+        <div class="stat-card p-6 rounded-2xl bg-[#1e293b] border border-slate-800 hover:border-rose-500/30 transition-all group">
+            <div class="flex justify-between items-start mb-4">
+                <div class="space-y-1">
+                    <p class="text-slate-400 text-sm font-medium">D1 留存率</p>
+                    <h3 id="avg-retention" class="text-3xl font-bold text-white data-font">0%</h3>
+                </div>
+                <div class="p-2 bg-rose-500/10 rounded-lg text-rose-500">
+                    <i class="fas fa-user-check"></i>
+                </div>
+            </div>
+            <div id="sparkline-retention" class="h-12 w-full"></div>
+        </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Trend Analysis -->
+        <div class="lg:col-span-2 bg-[#1e293b] rounded-2xl border border-slate-800 p-6 space-y-6">
+            <div class="trend-toolbar flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-white">核心增长与留存趋势</h2>
+                    <p id="analysis-scope-label" class="text-sm text-slate-500">所选平台或短剧的多日趋势</p>
+                </div>
+                <div class="flex gap-2" id="trend-filter-btns">
+                    <button data-days="7" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium hover:bg-slate-700 transition-colors">7天</button>
+                    <button data-days="30" class="filter-btn px-3 py-1.5 rounded-lg bg-blue-600 text-xs font-medium text-white shadow-lg shadow-blue-500/20">30天</button>
+                    <button data-days="0" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-medium hover:bg-slate-700 transition-colors">全部</button>
+                </div>
+            </div>
+            <div id="main-trend-chart" class="h-[400px] w-full"></div>
+        </div>
+
+        <!-- Side Panels -->
+        <div class="space-y-8">
+            <!-- Multi-dimension Score -->
+            <div id="score-panel" class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6 space-y-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-white">专项多维评分</h2>
+                    <p class="text-sm text-slate-500">当前趋势范围的汇总画像，点击明细行查看该平台单剧的多日画像</p>
+                </div>
+                <div id="radar-score-chart" class="h-[300px] w-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comment and purchase trends share the main chart's date/drama filters. -->
+    <section aria-label="评论与购买趋势" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+            <h2 class="text-lg font-semibold text-indigo-300">当日评论趋势</h2>
+            <p class="text-xs text-slate-500 mt-1">每日新增评论数 · 跟随上方趋势时间范围</p>
+            <div id="daily-comment-chart" class="h-[280px] w-full" role="img" aria-label="当日评论数按日期变化的柱状图"></div>
+        </div>
+        <div class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+            <h2 class="text-lg font-semibold text-violet-300">7 日评论趋势</h2>
+            <p class="text-xs text-slate-500 mt-1">各统计日的近 7 日评论值，不跨日期累加</p>
+            <div id="weekly-comment-chart" class="h-[280px] w-full" role="img" aria-label="近7日评论数按统计日期变化的折线图"></div>
+        </div>
+        <div class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+            <h2 class="text-lg font-semibold text-amber-400">购买数趋势</h2>
+            <p class="text-xs text-slate-500 mt-1">每日购买数 · 支持日期筛选与单剧查看</p>
+            <div id="purchase-chart" class="h-[280px] w-full" role="img" aria-label="购买数按日期变化的柱状图"></div>
+        </div>
+    </section>
+
+    <!-- Ranking Table -->
+    <section class="bg-[#1e293b] rounded-2xl border border-slate-800">
+        <div class="ranking-toolbar p-6 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold text-white">短剧表现排行榜</h2>
+                <p class="text-sm text-slate-500">每日原始明细：每个平台、短剧、统计日期独立一行，不跨日期汇总</p>
+            </div>
+            <div class="ranking-controls flex items-center gap-4 flex-wrap">
+                <details id="platform-filter" class="platform-filter">
+                    <summary class="cursor-pointer bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-200">
+                        <i class="fas fa-filter mr-2" aria-hidden="true"></i><span id="platform-filter-label">全部平台</span>
+                    </summary>
+                    <div class="platform-filter-menu">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm text-slate-300">平台筛选（全页联动）</span>
+                            <div class="flex gap-3 text-xs text-blue-400">
+                                <button type="button" id="platform-select-all">全选</button>
+                                <button type="button" id="platform-clear-all">清空</button>
+                            </div>
+                        </div>
+                        <div id="platform-options" class="platform-options" role="group" aria-label="选择排行榜平台"></div>
+                        <p id="platform-selection-status" class="text-xs text-slate-500 mt-3" aria-live="polite"></p>
+                    </div>
+                </details>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500">显示行数:</span>
+                    <select id="page-size-select" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-500 text-slate-300">
+                        <option value="20">20</option>
+                        <option value="40">40</option>
+                        <option value="60">60</option>
+                    </select>
+                </div>
+                <div class="ranking-search relative w-full md:w-72">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                    <input type="text" id="drama-search" placeholder="搜索剧名或 ID..."
+                           class="w-full bg-slate-800 border border-slate-700 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:border-blue-500 transition-all text-slate-200">
+                </div>
+            </div>
+        </div>
+        <p class="table-scroll-hint text-xs text-slate-500 px-4 py-2">可左右滑动表格查看全部指标</p>
+        <div class="ranking-table-scroll overflow-x-auto" role="region" aria-label="短剧表现排行榜，窄屏可左右滚动查看全部列" tabindex="0">
+            <table class="ranking-table w-full text-left border-collapse">
+                <thead>
+                <tr class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-wider font-semibold">
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="platform">
+                        <div class="flex items-center gap-1">
+                            <span>平台</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort min-w-[120px]" data-sort="drama_id">
+                        <div class="flex items-center gap-1">
+                            <span>短剧ID</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort min-w-[250px]" data-sort="drama_name">
+                        <div class="flex items-center gap-1">
+                            <span>短剧名称</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="play_count">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>播放次数</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="d1_comment_count">
+                        <div class="flex items-center justify-end gap-1 text-indigo-400">
+                            <span>当日评论</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="d7_comment_count">
+                        <div class="flex items-center justify-end gap-1 text-indigo-400/80">
+                            <span>7日评论</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="follow_count">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>追剧人数</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="avg_watch_second">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>平均秒数</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="complete_rate">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>完播率</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="jump_rate">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>跳出率</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="d1_retention_rate">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>D1留存</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="d7_retention_rate">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>D7留存</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="recommend_convert_rate">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>推荐转化</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="buy_count">
+                        <div class="flex items-center justify-end gap-1 text-amber-400">
+                            <span>购买数</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="uv">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>独立用户</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-all group/sort" data-sort="stat_date">
+                        <div class="flex items-center justify-end gap-1">
+                            <span>统计日期</span>
+                            <i class="fas fa-sort text-[10px] opacity-20 group-hover/sort:opacity-50 transition-opacity"></i>
+                        </div>
+                    </th>
+                </tr>
+                </thead>
+                <tbody id="drama-table-body" class="divide-y divide-slate-800">
+                <!-- Rows will be injected by JS -->
+                </tbody>
+            </table>
+        </div>
+        <!-- Pagination -->
+        <div class="ranking-pagination px-6 py-4 border-t border-slate-800 flex items-center justify-between">
+            <div class="text-xs text-slate-500">
+                共 <span id="total-count" class="text-slate-300">0</span> 条，
+                当前 <span id="page-range" class="text-slate-300">0-0</span>
+            </div>
+            <div class="flex items-center gap-4 flex-wrap">
+                <div id="pagination-controls" class="flex items-center gap-2">
+                    <!-- Pagination buttons will be injected by JS -->
+                </div>
+                <form id="page-jump-form" class="flex items-center gap-2 text-xs text-slate-400">
+                    <span>共 <span id="total-pages">0</span> 页</span>
+                    <label for="page-jump-input">跳至</label>
+                    <input id="page-jump-input" type="number" min="1" max="1" step="1" value="1" required inputmode="numeric"
+                           class="w-16 min-h-[36px] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-center text-slate-200 focus:outline-none focus:border-blue-500" aria-label="要跳转的页码">
+                    <span>页</span>
+                    <button id="page-jump-button" type="submit" class="min-h-[36px] px-3 py-1 rounded-lg bg-blue-600 text-white disabled:opacity-50 disabled:cursor-not-allowed">跳转</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    </div>
+    <section id="external-module" class="module-notice bg-[#1e293b] rounded-2xl border border-slate-800 p-6" aria-labelledby="external-module-title" hidden>
+        <i class="fas fa-globe text-blue-400 text-3xl" aria-hidden="true"></i>
+        <h2 id="external-module-title" class="text-xl text-white font-semibold">外部数据</h2>
+        <p class="text-slate-400">爬虫数据源尚未接入，当前没有外部数据可展示。</p>
+        <p class="text-sm text-slate-500">后续确定采集来源、指标和更新频率后，在此接入外部榜单与数据分析。</p>
+        <button type="button" data-return-internal class="bg-blue-600 text-white rounded-lg px-4 py-2">返回内部数据</button>
+    </section>
+    <section id="accounts-module" class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6 space-y-6" aria-labelledby="accounts-module-title" hidden>
+        <h2 id="accounts-module-title" class="text-xl text-white font-semibold">账户管理</h2>
+        <p class="text-sm text-slate-400">普通账号仅能查看授权平台；新增及重置密码后首次登录必须修改密码。修改授权或状态后旧会话立即失效。</p>
+        <form id="user-create-form" class="account-form">
+            <label>登录账号<input name="username" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.-]{2,63}" placeholder="3-64位英文、数字、_.-" autocomplete="off"></label>
+            <label>初始密码<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="new-password" placeholder="至少6位，最多72字节"></label>
+            <fieldset><legend>授权平台（至少选择一个）</legend><div id="create-platforms" class="platform-checks"></div></fieldset>
+            <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">创建普通账号</button>
+        </form>
+        <p id="accounts-message" class="text-sm text-blue-400" role="status"></p>
+        <div class="overflow-x-auto"><table class="account-table"><thead><tr><th>账号</th><th>角色</th><th>状态</th><th>授权平台</th><th>操作</th></tr></thead><tbody id="users-body"></tbody></table></div>
+    </section>
+</main>
+
+<!-- Footer -->
+<footer class="p-8 text-center text-slate-600 text-xs border-t border-slate-800 mt-8">
+    <p>© 2026 内容运营中心 | 数据驱动增长，洞察创造价值</p>
+</footer>
+</div>
+<dialog id="password-dialog" class="auth-card bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+    <form id="password-form" class="space-y-4">
+        <h2 class="text-xl text-white">修改密码</h2>
+        <p id="password-notice" class="text-sm text-slate-400">修改后需重新登录。</p>
+        <label>原密码<input name="old_password" type="password" required autocomplete="current-password" maxlength="72"></label>
+        <label>新密码<input name="new_password" type="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+        <label>确认新密码<input name="confirm_password" type="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+        <p id="password-message" class="text-sm text-rose-400" role="alert"></p>
+        <button type="submit" class="bg-blue-600 text-white rounded-lg px-4 py-2">确认修改</button>
+        <button type="button" id="cancel-password" class="text-slate-400 px-4 py-2">取消</button>
+        <button type="button" id="password-logout" class="text-rose-400 px-4 py-2">退出登录</button>
+    </form>
+</dialog>
+
+<script src="auth.js"></script>
+<script src="app.js"></script>
+<script>
+    console.log('App.js script tag reached');
+</script>
+</body>
+</html>
