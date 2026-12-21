@@ -31,7 +31,7 @@ func InitDB(dsn string) {
 			log.Fatalf("Sync record source migration failed: %v", err)
 		}
 	}
-	if err := DB.AutoMigrate(&models.Drama{}, &models.DramaStat{}, &models.SyncRecord{}, &models.User{}, &models.LoginSession{}); err != nil {
+	if err := DB.AutoMigrate(&models.Drama{}, &models.DramaStat{}, &models.SyncRecord{}, &models.User{}, &models.LoginSession{}, &models.ExternalBatch{}, &models.ExternalDrama{}, &models.ExternalComment{}); err != nil {
 		log.Fatalf("Database migration failed: %v", err)
 	}
 	fmt.Println("Database connected and migrated.")

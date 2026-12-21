@@ -1,8 +1,26 @@
 (() => {
+    const apiBase = window.location.pathname.startsWith('/kanban') ? '/kanban/api' : '/api';
     let user = null;
     let started = false;
     let platforms = [];
     const byId = id => document.getElementById(id);
+    function setupLoginTheme() {
+        const button = byId('login-theme-toggle');
+        const sync = () => {
+            const light = document.documentElement.dataset.theme === 'light';
+            const action = light ? '切换深色模式' : '切换浅色模式';
+            button.title = action;
+            button.setAttribute('aria-label', action);
+            button.querySelector('i').className = light ? 'fas fa-moon' : 'fas fa-sun';
+        };
+        button.addEventListener('click', () => {
+            const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = theme;
+            try { localStorage.setItem('dashboard-theme', theme); } catch (_) { /* Theme still works without storage. */ }
+            sync();
+        });
+        sync();
+    }
     function setupAccountMenu() {
         const wrapper = byId('account-dropdown');
         const toggle = byId('account-toggle');
@@ -51,7 +69,7 @@
         });
     }
     async function api(path, method = 'GET', body) {
-        const response = await fetch(`/api${path}`, {
+        const response = await fetch(`${apiBase}${path}`, {
             method, credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Dashboard' },
             body: body === undefined ? undefined : JSON.stringify(body)
@@ -123,6 +141,9 @@
         byId('login-screen').hidden = true;
         byId('signed-in-name').textContent = `${account.username} · ${account.role === 'admin' ? '管理员' : '普通用户'}`;
         const admin = account.role === 'admin';
+        document.querySelector('#module-select option[value="external"]').hidden = !admin;
+        document.querySelector('#module-select option[value="external"]').disabled = !admin;
+        document.getElementById('external-filter-menu').hidden = !admin;
         document.querySelector('#module-select option[value="accounts"]').hidden = !admin;
         document.querySelector('#module-select option[value="accounts"]').disabled = !admin;
         if (account.must_change_password) { openPassword(); return; }
@@ -138,6 +159,7 @@
         catch (error) { alert(error.message); }
     }
     document.addEventListener('DOMContentLoaded', async () => {
+        setupLoginTheme();
         setupAccountMenu();
         setupPasswordVisibility();
         byId('login-form').addEventListener('submit', async event => {

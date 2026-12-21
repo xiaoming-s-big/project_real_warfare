@@ -18,11 +18,14 @@
 <body class="bg-[#0f172a] text-slate-200 font-sans selection:bg-blue-500/30">
 <section id="login-screen" class="auth-screen">
     <canvas id="login-starfield" aria-hidden="true"></canvas>
-    <div class="login-brand" aria-hidden="true"><span class="login-brand-mark">✦</span> BEIDOU HENGRUI <span class="login-brand-line"></span> DATA INTELLIGENCE</div>
+    <button id="login-theme-toggle" type="button" class="login-theme-toggle" aria-label="切换浅色模式" title="切换浅色模式">
+        <i class="fas fa-sun" aria-hidden="true"></i>
+    </button>
+    <div class="login-brand" aria-hidden="true"><span class="login-brand-mark">✦</span> BI <span class="login-brand-line"></span> DATA INTELLIGENCE</div>
     <div class="login-layout">
         <div class="login-story">
             <p class="login-kicker"><span></span> 数据连接价值 · 洞察驱动增长</p>
-            <h1>北斗恒睿运营看板系统</h1>
+            <h1>BI运营看板系统</h1>
             <p class="login-story-copy">让每一份数据，<br>成为下一步的方向。</p>
             <p class="login-story-note">汇聚运营数据，呈现增长脉络。<br>在变化中发现机会，在洞察中笃定前行。</p>
             <div class="login-story-tags"><span>多维分析</span><span>趋势洞察</span><span>协同运营</span></div>
@@ -38,7 +41,7 @@
         <p class="login-security"><span aria-hidden="true">◈</span> 安全访问 · 权限隔离 · 数据洞察</p>
     </form>
     </div>
-    <p class="login-footer">北斗恒睿 · 数据驱动运营，洞察创造价值</p>
+    <p class="login-footer">BI · 数据驱动运营，洞察创造价值</p>
 </section>
 <div id="authenticated-app" hidden>
 <!-- 调试信息（正式环境请删除） -->
@@ -76,10 +79,17 @@
                 <option value="accounts">账户管理</option>
             </select>
         </nav>
-        <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换浅色模式" title="切换浅色模式" aria-pressed="false">
-            <i id="theme-toggle-icon" class="fas fa-moon" aria-hidden="true"></i>
-            <span id="theme-toggle-label">深色模式</span>
-        </button>
+        <details id="external-filter-menu" class="external-filter-menu header-external-filter" hidden>
+            <summary><i class="fas fa-sliders-h" aria-hidden="true"></i><span>筛选</span></summary>
+            <div class="external-filter-popover">
+                <form id="external-filter" class="external-controls">
+                    <label>平台/来源<select id="external-source" aria-label="外部数据平台或来源"></select></label>
+                    <label>采集批次<select id="external-batch" aria-label="采集批次"></select></label>
+                    <button id="external-refresh" type="button" class="text-blue-400">刷新批次</button>
+                </form>
+                <p id="external-message" role="status" class="text-sm text-blue-400"></p>
+            </div>
+        </details>
         <div class="date-range flex items-center gap-3 bg-slate-800/50 px-4 py-2 rounded-xl border border-slate-700">
             <div class="flex items-center gap-2">
                 <span class="text-sm text-slate-400 font-medium">从</span>
@@ -102,6 +112,10 @@
             <p id="current-date" class="text-sm font-semibold text-slate-300"></p>
             <p class="text-xs text-slate-500">数据更新于：刚刚</p>
         </div>
+        <div class="account-controls">
+        <button id="theme-toggle" type="button" class="theme-toggle" aria-label="切换浅色模式" title="切换浅色模式" aria-pressed="false">
+            <i id="theme-toggle-icon" class="fas fa-sun" aria-hidden="true"></i>
+        </button>
         <div id="account-dropdown" class="account-dropdown">
             <button id="account-toggle" type="button" class="account-avatar" aria-label="打开账户菜单" aria-expanded="false" aria-controls="account-menu" title="账户菜单">
                 <i class="fas fa-user" aria-hidden="true"></i>
@@ -111,6 +125,7 @@
                 <button type="button" id="open-password" class="text-sm text-blue-400"><i class="fas fa-key" aria-hidden="true"></i> 修改密码</button>
                 <button type="button" id="logout-button" class="text-sm text-rose-400"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> 退出登录</button>
             </div>
+        </div>
         </div>
     </div>
 </header>
@@ -254,6 +269,16 @@
                         </div>
                         <div id="platform-options" class="platform-options" role="group" aria-label="选择排行榜平台"></div>
                         <p id="platform-selection-status" class="text-xs text-slate-500 mt-3" aria-live="polite"></p>
+                    </div>
+                </details>
+                <details id="internal-export-menu" class="internal-export-menu">
+                    <summary class="cursor-pointer bg-slate-800 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-200"><i class="fas fa-download mr-2" aria-hidden="true"></i>导出</summary>
+                    <div class="internal-export-popover">
+                        <p id="export-scope" class="export-scope">当前范围：全部已筛选数据</p>
+                        <div id="export-fields" class="export-fields" role="group" aria-label="选择导出字段"></div>
+                        <div class="export-format"><label><input type="radio" name="export-format" value="csv" checked> CSV</label><label><input type="radio" name="export-format" value="xls"> Excel</label></div>
+                        <button id="export-data-button" type="button" class="bg-blue-600 text-white rounded-lg px-4 py-2"><i class="fas fa-file-export mr-2" aria-hidden="true"></i>导出筛选数据</button>
+                        <p id="export-message" class="text-xs text-slate-500" role="status"></p>
                     </div>
                 </details>
                 <div class="flex items-center gap-2">
@@ -401,12 +426,52 @@
         </div>
     </section>
     </div>
-    <section id="external-module" class="module-notice bg-[#1e293b] rounded-2xl border border-slate-800 p-6" aria-labelledby="external-module-title" hidden>
-        <i class="fas fa-globe text-blue-400 text-3xl" aria-hidden="true"></i>
-        <h2 id="external-module-title" class="text-xl text-white font-semibold">外部数据</h2>
-        <p class="text-slate-400">爬虫数据源尚未接入，当前没有外部数据可展示。</p>
-        <p class="text-sm text-slate-500">后续确定采集来源、指标和更新频率后，在此接入外部榜单与数据分析。</p>
-        <button type="button" data-return-internal class="bg-blue-600 text-white rounded-lg px-4 py-2">返回内部数据</button>
+    <section id="external-module" class="space-y-6" aria-labelledby="external-module-title" hidden>
+        <section class="external-analysis-panel bg-[#1e293b] rounded-2xl border border-slate-800 p-6" aria-labelledby="external-analysis-title">
+            <div class="external-analysis-heading">
+                <div>
+                    <h2 id="external-analysis-title" class="text-lg font-semibold text-white">新增评论趋势分析</h2>
+                    <p class="text-sm text-slate-500">按当前批次与筛选结果展示 24 小时、3 天、7 天新增评论 TOP10</p>
+                </div>
+                <span class="external-analysis-live"><i class="fas fa-circle" aria-hidden="true"></i> 动态更新</span>
+            </div>
+            <div class="external-chart-grid">
+                <section class="external-chart-card" aria-labelledby="external-chart-24h-title">
+                    <h3 id="external-chart-24h-title" class="text-base font-semibold text-indigo-300">近24小时新增评论 TOP10</h3>
+                    <div id="external-chart-24h" class="external-chart" role="img" aria-label="近24小时新增评论排行榜"></div>
+                    <p id="external-chart-24h-source" class="external-chart-source">数据来源：— · 新增评论数量</p>
+                </section>
+                <section class="external-chart-card" aria-labelledby="external-chart-3d-title">
+                    <h3 id="external-chart-3d-title" class="text-base font-semibold text-violet-300">近3天新增评论 TOP10</h3>
+                    <div id="external-chart-3d" class="external-chart" role="img" aria-label="近3天新增评论排行榜"></div>
+                    <p id="external-chart-3d-source" class="external-chart-source">数据来源：— · 新增评论数量</p>
+                </section>
+                <section class="external-chart-card" aria-labelledby="external-chart-7d-title">
+                    <h3 id="external-chart-7d-title" class="text-base font-semibold text-amber-300">近7天新增评论 TOP10</h3>
+                    <div id="external-chart-7d" class="external-chart" role="img" aria-label="近7天新增评论排行榜"></div>
+                    <p id="external-chart-7d-source" class="external-chart-source">数据来源：— · 新增评论数量</p>
+                </section>
+            </div>
+        </section>
+        <div id="external-summary" class="external-summary"></div>
+        <div class="external-panel bg-[#1e293b] rounded-2xl border border-slate-800 p-6">
+            <div class="external-ranking-toolbar">
+                <div><h3 class="text-lg text-white">剧目排行榜 <span class="text-sm text-slate-400">点击剧名查看评论</span></h3><p id="external-message" role="status" class="text-sm text-blue-400"></p></div>
+                <form id="external-search-form" class="external-ranking-search"><input id="external-search" placeholder="搜索剧名 / 视频ID / 标签" maxlength="100" aria-label="搜索剧名、视频ID或标签"><button id="external-search-button" type="submit" class="external-search-button bg-blue-600 text-white rounded-lg px-4 py-2"><i class="fas fa-search" aria-hidden="true"></i><span>查询</span></button></form>
+            </div>
+            <div class="overflow-x-auto"><table class="external-table"><thead><tr>
+                <th data-external-sort="video_id"><span>视频ID</span><button type="button" class="external-sort-button" aria-label="按视频ID降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="name"><span>剧名</span><button type="button" class="external-sort-button" aria-label="按剧名降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="tags"><span>标签</span><button type="button" class="external-sort-button" aria-label="按标签降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="total_comments"><span>总评论数</span><button type="button" class="external-sort-button" aria-label="按总评论数降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="comments_24h"><span>24h新增评论</span><button type="button" class="external-sort-button" aria-label="按24小时新增评论降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="comments_3d"><span>3天新增评论</span><button type="button" class="external-sort-button" aria-label="按3天新增评论降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="comments_7d"><span>7天新增评论</span><button type="button" class="external-sort-button" aria-label="按7天新增评论降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="episodes"><span>集数</span><button type="button" class="external-sort-button" aria-label="按集数降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="released_at"><span>上线时间</span><button type="button" class="external-sort-button" aria-label="按上线时间降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th><th data-external-sort="latest_comment_at"><span>最新评论时间</span><button type="button" class="external-sort-button" aria-label="按最新评论时间降序"><i class="fas fa-sort" aria-hidden="true"></i></button></th>
+            </tr></thead><tbody id="external-dramas"></tbody></table></div>
+            <div class="external-pagination"><button id="external-prev" type="button">上一页</button><span id="external-page"></span><button id="external-next" type="button">下一页</button><form id="external-page-form"><label>跳至 <input id="external-page-input" type="number" min="1" step="1" required> 页</label><button type="submit">跳转</button></form></div>
+        </div>
+        <div id="external-detail" class="external-panel bg-[#1e293b] rounded-2xl border border-slate-800 p-6" hidden>
+            <h3 id="external-detail-title" class="text-lg text-white"></h3>
+            <p class="text-sm text-slate-400">下图为近30天已导入评论按北京时间的每日分布；明细包含所选批次全部已导入评论。</p>
+            <p id="external-detail-message" role="status" class="text-sm text-blue-400"></p>
+            <div id="external-daily" class="external-daily" aria-label="已导入评论每日分布"></div>
+            <div class="overflow-x-auto"><table class="external-table external-comments"><thead><tr><th>评论时间</th><th>评论人</th><th>内容</th><th>地区</th><th>点赞</th><th>回复</th><th>评论ID</th><th>用户ID</th></tr></thead><tbody id="external-comments"></tbody></table></div>
+            <div class="external-pagination"><button id="external-comments-prev" type="button">上一页</button><span id="external-comments-page"></span><button id="external-comments-next" type="button">下一页</button></div>
+        </div>
     </section>
     <section id="accounts-module" class="bg-[#1e293b] rounded-2xl border border-slate-800 p-6 space-y-6" aria-labelledby="accounts-module-title" hidden>
         <h2 id="accounts-module-title" class="text-xl text-white font-semibold">账户管理</h2>
@@ -444,6 +509,7 @@
 <script src="auth.js"></script>
 <script src="login-background.js"></script>
 <script src="app.js"></script>
+<script src="external.js"></script>
 <script>
     console.log('App.js script tag reached');
 </script>

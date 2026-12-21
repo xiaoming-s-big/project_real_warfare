@@ -16,3 +16,4 @@ scripts/
 *.log
 *.zip
 .env.*
+docker-compose.prod.yml

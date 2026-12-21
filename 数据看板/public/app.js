@@ -1,4 +1,5 @@
 document.addEventListener('dashboard-authenticated', () => {
+    const apiBase = window.location.pathname.startsWith('/kanban') ? '/kanban/api' : '/api';
     // State Management
     let state = {
         allDramas: [],
@@ -29,12 +30,15 @@ document.addEventListener('dashboard-authenticated', () => {
     function setupModuleNavigation() {
         const selector = document.getElementById('module-select');
         const switchModule = module => {
-            if (module === 'accounts' && window.dashboardUser?.role !== 'admin') return;
+            if ((module === 'accounts' || module === 'external') && window.dashboardUser?.role !== 'admin') return;
             const internal = module === 'internal';
             ['internal', 'external', 'accounts'].forEach(name => {
                 document.getElementById(`${name}-module`).hidden = name !== module;
             });
+            document.getElementById('external-filter-menu').hidden = module !== 'external';
+            if (module !== 'external') document.getElementById('external-filter-menu').open = false;
             selector.value = module;
+            if (module === 'external') document.dispatchEvent(new Event('dashboard-external-open'));
             document.querySelector('.date-range').hidden = !internal;
             document.getElementById('current-drama-info').classList.toggle('hidden', !internal || !state.selectedDrama);
             if (internal) requestAnimationFrame(() => {
@@ -63,8 +67,7 @@ document.addEventListener('dashboard-authenticated', () => {
             button.title = action;
             button.setAttribute('aria-label', `当前${label}，${action}`);
             button.setAttribute('aria-pressed', String(light));
-            document.getElementById('theme-toggle-label').textContent = label;
-            document.getElementById('theme-toggle-icon').className = light ? 'fas fa-sun' : 'fas fa-moon';
+            document.getElementById('theme-toggle-icon').className = light ? 'fas fa-moon' : 'fas fa-sun';
         };
         syncButton();
         button.addEventListener('click', () => {
@@ -159,11 +162,11 @@ document.addEventListener('dashboard-authenticated', () => {
                 return await res.json();
             };
 
-            const analysisRequest = fetchJSON(`/api/summary?${scope}`);
+            const analysisRequest = fetchJSON(`${apiBase}/summary?${scope}`);
             const [statsRes, summaryRes, trendRes, analysisRes] = await Promise.all([
-                fetchJSON(`/api/dramas?${dates}`),
-                state.selectedDrama ? fetchJSON(`/api/summary?${detailScope}`) : analysisRequest,
-                fetchJSON(`/api/trend?${scope}&days=${state.currentDays}`),
+                fetchJSON(`${apiBase}/dramas?${dates}`),
+                state.selectedDrama ? fetchJSON(`${apiBase}/summary?${detailScope}`) : analysisRequest,
+                fetchJSON(`${apiBase}/trend?${scope}&days=${state.currentDays}`),
                 analysisRequest
             ]);
             if (revision !== fetchRevision) return;
@@ -685,6 +688,7 @@ document.addEventListener('dashboard-authenticated', () => {
         } else {
             // 选中单剧
             state.selectedDrama = drama;
+            syncExportScope();
             document.getElementById('current-drama-info').classList.remove('hidden');
             document.getElementById('selected-drama-name').textContent = `${drama.platform_name || drama.platform} · ${drama.drama_name} · ${drama.stat_date.slice(0, 10)}`;
         }
@@ -702,6 +706,7 @@ document.addEventListener('dashboard-authenticated', () => {
     }
 
     function setupEventListeners() {
+        setupExport();
         document.getElementById('page-jump-form').addEventListener('submit', event => {
             event.preventDefault();
             const input = document.getElementById('page-jump-input');
@@ -805,6 +810,7 @@ document.addEventListener('dashboard-authenticated', () => {
         document.getElementById('reset-btn').addEventListener('click', async (e) => {
             e.stopPropagation();
             state.selectedDrama = null;
+            syncExportScope();
             document.getElementById('current-drama-info').classList.add('hidden');
             showLoading(true);
             await fetchData(); // 重新获取全局趋势
@@ -841,6 +847,44 @@ document.addEventListener('dashboard-authenticated', () => {
             });
         });
 
+    }
+
+    async function setupExport() {
+        const menu = document.getElementById('internal-export-menu');
+        const fieldsBox = document.getElementById('export-fields');
+        const response = await fetch(`${apiBase}/export/fields`);
+        if (!response.ok) return;
+        const result = await response.json();
+        result.data.forEach(field => {
+            const label = document.createElement('label'); label.className = 'export-field';
+            const input = document.createElement('input'); input.type = 'checkbox'; input.value = field.key; input.checked = ['platform', 'drama_id', 'drama_name', 'complete_rate', 'jump_rate', 'stat_date'].includes(field.key);
+            label.append(input, document.createTextNode(field.label)); fieldsBox.append(label);
+        });
+        document.getElementById('export-data-button').addEventListener('click', () => {
+            const selected = [...fieldsBox.querySelectorAll('input:checked')].map(input => input.value);
+            const message = document.getElementById('export-message');
+            if (!selected.length) { message.textContent = '请至少选择一个字段'; return; }
+            const params = new URLSearchParams({ fields: selected.join(','), format: document.querySelector('input[name="export-format"]:checked').value, start_date: state.startDate, end_date: state.endDate, q: state.searchTerm });
+            if (state.selectedPlatforms !== null) params.set('platforms', [...state.selectedPlatforms].sort().join(','));
+            const selectedRow = state.selectedDrama ? document.querySelector(`tr[data-record-id="${CSS.escape(String(state.selectedDrama.id))}"]`) : null;
+            const selectedDrama = state.selectedDrama || (selectedRow ? state.allDramas.find(drama => String(drama.id) === selectedRow.dataset.recordId) : null);
+            if (selectedDrama) {
+                params.set('drama_id', selectedDrama.drama_id);
+                params.set('platform', selectedDrama.platform);
+                message.textContent = `正在导出：${selectedDrama.drama_name || selectedDrama.drama_id}`;
+            }
+            const link = document.createElement('a'); link.href = `${apiBase}/export/drama-stats?${params}`; link.click(); message.textContent = '导出已开始';
+        });
+        menu.addEventListener('toggle', () => { if (!menu.open) return; });
+        syncExportScope();
+    }
+
+    function syncExportScope() {
+        const scope = document.getElementById('export-scope');
+        if (!scope) return;
+        scope.textContent = state.selectedDrama
+            ? `当前范围：${state.selectedDrama.platform_name || state.selectedDrama.platform} · ${state.selectedDrama.drama_name || state.selectedDrama.drama_id} · 当前日期范围`
+            : '当前范围：全部已筛选数据';
     }
 
     function sortDramas(key, direction) {

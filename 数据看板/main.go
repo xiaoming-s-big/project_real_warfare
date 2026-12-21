@@ -19,6 +19,17 @@ func main() {
 
 	// 初始化数据库与 Redis
 	database.InitDB(cfg.DSN)
+	if len(os.Args) > 1 && os.Args[1] == "import-external" {
+		if len(os.Args) != 5 {
+			log.Fatal("Usage: shortdrama import-external SOURCE MASTER.csv COMMENTS.csv")
+		}
+		batch, err := service.ImportExternal(database.DB, os.Args[2], os.Args[3], os.Args[4])
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("External import complete: batch=%d dramas=%d comments=%d\n", batch.ID, batch.DramaCount, batch.CommentCount)
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "sync-2048" {
 		if len(os.Args) != 3 {
 			log.Fatal("Usage: shortdrama sync-2048 YYYY-MM-DD")
@@ -79,7 +90,13 @@ func main() {
 		api.GET("/summary", handlers.GetSummary)
 		api.GET("/trend", handlers.GetTrend)
 		api.GET("/dramas", handlers.GetDramaList)
+		api.GET("/export/fields", handlers.ExportFields)
+		api.GET("/export/drama-stats", handlers.ExportDramaStats)
 		api.GET("/drama/:id", handlers.GetDramaDetail)
+		external := api.Group("/external", handlers.RequireAdmin())
+		external.GET("/batches", handlers.ExternalBatches)
+		external.GET("/dramas", handlers.ExternalDramas)
+		external.GET("/comments", handlers.ExternalComments)
 		api.GET("/auth/me", handlers.Me)
 		api.POST("/auth/logout", handlers.Logout)
 		api.POST("/auth/password", handlers.ChangePassword)
