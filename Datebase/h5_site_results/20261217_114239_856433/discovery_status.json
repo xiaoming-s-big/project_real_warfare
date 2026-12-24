@@ -1,0 +1,59 @@
+{
+  "url": "https://p2.tdaqmiff.cc/?hgdj_aff=ac4Ea&trace_id=11a1e2691f9ad820",
+  "cutoff": "2026-12-17T11:42:39.857431+08:00",
+  "streams": [
+    {
+      "入口": "频道 80 AI原创",
+      "接口": "short-drama/feed",
+      "页数": 1,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "频道 81 AI漫剧",
+      "接口": "short-drama/feed",
+      "页数": 46,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "频道 98 魔改短剧",
+      "接口": "short-drama/feed",
+      "页数": 46,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "频道 83 擦边短剧",
+      "接口": "short-drama/feed",
+      "页数": 46,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "频道 82 真人短剧",
+      "接口": "short-drama/feed",
+      "页数": 46,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "ai_short_drama",
+      "接口": "short-drama/theater/feed",
+      "页数": 43,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    },
+    {
+      "入口": "ai_comic",
+      "接口": "short-drama/theater/feed",
+      "页数": 5,
+      "结束原因": "公开列表末页",
+      "正常结束": true
+    }
+  ],
+  "scope": "H5公开频道及AI视频流；不能保证服务端未公开、登录限定或推荐流未返回的视频全覆盖",
+  "discovered": 925,
+  "video_limit": 0,
+  "list_streams_exhausted": true
+}

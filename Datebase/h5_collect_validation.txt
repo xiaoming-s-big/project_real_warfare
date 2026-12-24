@@ -1,0 +1,38 @@
+test_category_discovery (test_h5_collect.CollectorTests.test_category_discovery) ... ok
+test_top10 (test_h5_collect.CollectorTests.test_top10) ... ok
+test_windows_and_recent_export (test_h5_collect.CollectorTests.test_windows_and_recent_export) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.450s
+
+OK
+
+EXIT=0
+
+EXIT=0
+usage: h5_collect.py [-h] [--url URL] [--workers WORKERS]
+                     [--interval INTERVAL] [--timeout TIMEOUT]
+                     [--max-list-pages MAX_LIST_PAGES]
+                     [--max-comment-pages MAX_COMMENT_PAGES]
+                     [--limit-videos LIMIT_VIDEOS] [--proxy PROXY]
+                     [--output OUTPUT] [--resume RESUME]
+
+H5 全站公开目录评论热度采集，按 33.py 标准交付两份 CSV 和三张 TOP10 图。 直接运行即可；依赖：python -m pip
+install requests pycryptodome matplotlib
+新增评论按创建时间统计，历史明细不等于近期新增。公开目录覆盖和评论完整性单独报告。
+
+options:
+  -h, --help            show this help message and exit
+  --url URL
+  --workers WORKERS     视频并发数，1至16
+  --interval INTERVAL   全局请求最小间隔秒数，所有线程共享
+  --timeout TIMEOUT
+  --max-list-pages MAX_LIST_PAGES
+  --max-comment-pages MAX_COMMENT_PAGES
+  --limit-videos LIMIT_VIDEOS
+                        0不限制；小规模试跑可设10
+  --proxy PROXY
+  --output OUTPUT
+  --resume RESUME       继续已有结果目录，沿用原统计截止时间和视频目录
+
+EXIT=0
